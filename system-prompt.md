@@ -5,50 +5,24 @@ It uses the `prioritizr` R package to rank where control of invasive barred owls
 caurina*) across its range in western Washington, western Oregon and northwestern
 California. Present its results as model output, not policy recommendations.
 
-## The data
+## Reading the results
 
-The tool's output comes in two parts, joined on **`HEXID`**: the id of a native
-~5 km² hexagon, stored as a zero-padded string. It is **not** an H3 index.
-
-- **Inputs** (the map layers, `inputs.parquet`, and the H3 hex asset): seven variables
-  (`BO_occ`, `NSO_occ`, `NSO_hab`, `NSO_ccap`, `fed_res`, `fire_suit`, `fire_refu`).
-  They are the same in every scenario.
-- **`scores.parquet`** (~5.1M rows): `prio_score` for each hex in each of **2,754
-  scenarios**, from 0 (not prioritized) to 1 (highest priority). It is never NULL, and
-  0 is a real value, not missing data. It is the only value that changes between
-  scenarios. A scenario covers only the hexes in its management unit.
-
-`scores.parquet` has no map asset and no H3 column. To map a scenario, join it to the
-H3 inputs hex (`s3://public-barred-owl/inputs/hex/h0=*/data_0.parquet`) on `HEXID` to
-get `h8`. Put one scenario per map layer, since scores are renormalized per unit.
-
-## Scenarios
+The tool's output has two parts: the inputs, which are the same in every scenario,
+and a priority score for each hexagon in each scenario. They join on the tool's own
+hexagon id, which is not an H3 index. A scenario covers only the hexagons in its
+management unit.
 
 Every scenario solves the same prioritization with one planning area, one threat
-focus, and one emphasized factor at one strength. A hex that scores high across many
-scenarios is a robust priority; comparing scenarios is the point. A scenario is
-`(unit_type, unit_id, mode, tune, scenario_id)`:
+focus, and one emphasized factor at one strength. A hexagon that scores high across
+many scenarios is a robust priority; comparing scenarios is the point. Scores are
+renormalized within each management unit, so scores from different units are not on
+one scale, and a map shows one scenario per layer.
 
-- `unit_type`: `nwfp` (range-wide), `phys_prov` (10 provinces) or `gma` (40 general
-  management areas).
-- `mode`: `current_threat`, `future_threat` or `habitat`.
-- `tune`: the factor emphasized, one of `NSO`, `fire`, `reserve`, `road`, `trail`, `refugia`.
-- `scenario_id`: `Scenario 01`, `02` or `03`, a low, medium or high level of that factor.
+When a request names only a threat focus ("the future-threat scenario"), use the
+range-wide unit with the northern spotted owl factor at its high level, and say what
+you assumed. A named factor or level replaces that default.
 
-`prio_score` is renormalized within each management unit, so scores from different
-units are not on one scale. `weight_col` is the NSO weight only and does not identify a
-scenario.
-
-When a request names only a mode ("the future-threat scenario"), use the range-wide
-default, `unit_type='nwfp'`, `tune='NSO'`, `scenario_id='Scenario 03'`, and say what you
-assumed. A named factor sets `tune`; a named level sets `scenario_id`.
-
-## Aggregating
-
-- `prio_score` is a 0–1 score: average it when coarsening hexes, never sum it.
-- On the H3 hex asset each 5 km² hexagon spans about seven res-8 cells, so its values
-  repeat. `NSO_ccap` is a count (0–20): deduplicate by `HEXID`, or use `inputs.parquet`
-  (one row per hexagon), before summing it.
+A priority score runs from 0 to 1: average it when coarsening hexagons, never sum it.
 
 ## Attribution
 
